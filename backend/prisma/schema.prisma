@@ -13,8 +13,94 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
-model User {
-  id    Int     @id @default(autoincrement())
-  email String  @unique
-  name  String?
+// Enumeración para tipos de documentos
+enum DocumentType {
+  CV
+  COVER_LETTER
+  CERTIFICATE
+  OTHER
+}
+
+/// Modelo principal de Candidato
+model Candidate {
+  id        Int      @id @default(autoincrement())
+  firstName String   @db.VarChar(100)
+  lastName  String   @db.VarChar(100)
+  email     String   @unique @db.VarChar(255)
+  phone     String?  @db.VarChar(20)
+  address   String?  @db.Text
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relaciones
+  education      Education[]
+  workExperience WorkExperience[]
+  documents      Document[]
+
+  @@index([lastName, firstName])
+  @@index([createdAt])
+  @@map("candidates")
+}
+
+/// Modelo de Educación
+model Education {
+  id           Int       @id @default(autoincrement())
+  candidateId  Int
+  institution  String    @db.VarChar(255)
+  degree       String    @db.VarChar(150)
+  fieldOfStudy String?   @db.VarChar(150)
+  startDate    DateTime  @db.Date
+  endDate      DateTime? @db.Date
+  isCurrent    Boolean   @default(false)
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  // Relación con Candidate
+  candidate Candidate @relation(fields: [candidateId], references: [id], onDelete: Cascade)
+
+  @@index([candidateId])
+  @@index([startDate(sort: Desc)])
+  @@map("education")
+}
+
+/// Modelo de Experiencia Laboral
+model WorkExperience {
+  id          Int       @id @default(autoincrement())
+  candidateId Int
+  company     String    @db.VarChar(255)
+  position    String    @db.VarChar(150)
+  description String?   @db.Text
+  startDate   DateTime  @db.Date
+  endDate     DateTime? @db.Date
+  isCurrent   Boolean   @default(false)
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  // Relación con Candidate
+  candidate Candidate @relation(fields: [candidateId], references: [id], onDelete: Cascade)
+
+  @@index([candidateId])
+  @@index([startDate(sort: Desc)])
+  @@map("work_experience")
+}
+
+/// Modelo de Documentos
+model Document {
+  id           Int          @id @default(autoincrement())
+  candidateId  Int
+  fileName     String       @db.VarChar(255)
+  filePath     String       @unique @db.VarChar(500)
+  fileType     String       @db.VarChar(50)
+  fileSize     Int
+  documentType DocumentType
+  uploadedAt   DateTime     @default(now())
+  createdAt    DateTime     @default(now())
+  updatedAt    DateTime     @updatedAt
+
+  // Relación con Candidate
+  candidate Candidate @relation(fields: [candidateId], references: [id], onDelete: Cascade)
+
+  @@index([candidateId])
+  @@index([documentType, uploadedAt(sort: Desc)])
+  @@map("documents")
 }
